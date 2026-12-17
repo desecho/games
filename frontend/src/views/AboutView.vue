@@ -6,7 +6,7 @@
         <br />
         <h3>Features</h3>
         <ul>
-          <li>Search for games to add to your collection</li>
+          <li>Search for games on Windows, DOS, SteamVR, PlayStation 5 (PS5), and Meta Quest 3</li>
           <li>Add custom order to your lists</li>
           <li>Share your lists online</li>
           <li>Privacy settings</li>
@@ -15,7 +15,6 @@
         <h3>Limitations</h3>
         <ul>
           <li>Adding custom order for your lists is not available on mobile</li>
-          <li>Currently only the "PC (Microsoft Windows)" platform is supported.</li>
         </ul>
         <br />
         <h3>APIs used</h3>
