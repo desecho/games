@@ -12,6 +12,7 @@ from games.views import (
     RecordAdd,
     RecordDeleteView,
     RecordRatingView,
+    RecordsExportView,
     RecordsSaveOrderView,
     RecordsView,
     SearchView,
@@ -41,6 +42,7 @@ urlpatterns: list[URL] = [
     # Records
     path("records/", RecordsView.as_view()),
     path("records/add/", RecordAdd.as_view()),
+    path("records/export/", RecordsExportView.as_view()),
     path("records/save-order/", RecordsSaveOrderView.as_view()),
     path("records/<int:record_id>/change-list/", ChangeListView.as_view()),
     path("records/<int:record_id>/rating/", RecordRatingView.as_view()),

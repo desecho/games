@@ -1,6 +1,8 @@
 """Tests for views."""
 
-from datetime import datetime
+import csv
+from datetime import date, datetime
+from io import StringIO
 from unittest.mock import Mock, patch
 
 from django.test import TestCase
@@ -130,6 +132,56 @@ class RecordsViewTest(TestCase):
         self.assertEqual(len(response.data), 1)
         self.assertEqual(response.data[0]["game"]["name"], "Test Game")
         self.assertEqual(response.data[0]["rating"], 4)
+
+
+class RecordsExportViewTest(TestCase):
+    """Test CSV exports from settings."""
+
+    def setUp(self):
+        """Sign in with a private profile."""
+        self.client = APIClient()
+        self.user = User.objects.create_user(username="owner", hidden=True)
+        self.client.force_authenticate(user=self.user)
+
+    def test_export_excludes_want_to_play_and_other_users(self):
+        """Export personal ratings and blank values for eligible games only."""
+        category = Category.objects.create(name="Main Game")
+        playing = List.objects.create(pk=List.PLAYING, name="Playing", key_name="playing")
+        on_hold = List.objects.create(pk=List.ON_HOLD, name="On Hold", key_name="on-hold")
+        wanted = List.objects.create(pk=List.WANT_TO_PLAY, name="Want to Play", key_name="want-to-play")
+        released = Game.objects.create(name='Café, "Part I"\nDeluxe', category=category, release_date=date(2020, 3, 7))
+        paused = Game.objects.create(name="Paused", category=category)
+        upcoming = Game.objects.create(name="Upcoming", category=category)
+        Record.objects.create(user=self.user, game=upcoming, list=wanted, rating=5)
+        Record.objects.create(user=self.user, game=paused, list=on_hold)
+        Record.objects.create(user=self.user, game=released, list=playing, rating=4)
+        other = User.objects.create_user(username="other")
+        Record.objects.create(user=other, game=released, list=playing, rating=1)
+
+        response = self.client.get("/records/export/")
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response["Content-Type"], "text/csv; charset=utf-8")
+        self.assertEqual(response["Content-Disposition"], 'attachment; filename="games.csv"')
+        self.assertEqual(
+            list(csv.reader(StringIO(response.content.decode()))),
+            [
+                ["game_name", "release_date", "user_rating"],
+                [released.name, "2020-03-07", "4"],
+                [paused.name, "", ""],
+            ],
+        )
+
+    def test_export_empty_library(self):
+        """Return a header even when the user has no games."""
+        response = self.client.get("/records/export/")
+        self.assertEqual(response.content, b"game_name,release_date,user_rating\r\n")
+
+    def test_export_requires_authentication(self):
+        """Reject anonymous requests."""
+        self.client.force_authenticate(user=None)
+        response = self.client.get("/records/export/")
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
 
 
 class UserRecordsViewTest(TestCase):

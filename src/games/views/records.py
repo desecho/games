@@ -1,9 +1,12 @@
 """Records views."""
 
+import csv
 from datetime import datetime
 from http import HTTPStatus
+from typing import cast
 
 from django.db.models import QuerySet
+from django.http import HttpResponse
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -26,6 +29,29 @@ class RecordsView(APIView):
         """Get game records."""
         user: User = request.user  # type: ignore
         return Response(get_records_objects(user))
+
+
+class RecordsExportView(APIView):
+    """Export the signed-in user's games except those on Want to Play."""
+
+    def get(self, request: Request) -> HttpResponse:
+        """Download game names, release dates and personal ratings as CSV."""
+        user = cast(User, request.user)
+        records = (
+            user.records.exclude(list_id=List.WANT_TO_PLAY)
+            .order_by("game__name", "game_id")
+            .values_list("game__name", "game__release_date", "rating")
+        )
+        response = HttpResponse(
+            content_type="text/csv; charset=utf-8",
+            headers={"Content-Disposition": 'attachment; filename="games.csv"', "Cache-Control": "private, no-store"},
+        )
+        writer = csv.writer(response)
+        writer.writerow(["game_name", "release_date", "user_rating"])
+        for name, release_date, rating in records.iterator():
+            # Zero means the user hasn't rated the game.
+            writer.writerow([name, release_date, rating or None])
+        return response
 
 
 class UserRecordsView(APIView):
