@@ -1,7 +1,6 @@
 """Views."""
 
 from .health import HealthView
-from .recommendations import RecommendationsView
 from .records import (
     ChangeListView,
     RecordAdd,
@@ -25,7 +24,6 @@ __all__ = [
     "RecordsExportView",
     "RecordsSaveOrderView",
     "RecordsView",
-    "RecommendationsView",
     "HealthView",
     "UserRecordsView",
     "UsersView",
